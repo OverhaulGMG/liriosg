@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+    <title>Jardín de Lirios & Luciérnagas</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at bottom, #1a2a3a 0%, #050505 100%);
+            overflow: hidden; touch-action: none; font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        #garden-container {
+            width: 100%; height: 100%; position: absolute;
+            top: 0; left: 0; cursor: pointer; z-index: 1;
+        }
+
+        .instructions {
+            position: absolute; bottom: 20px; left: 50%;
+            transform: translateX(-50%); color: rgba(255, 255, 255, 0.5);
+            font-size: .9rem; pointer-events: none; text-align: center; z-index: 10;
+        }
+
+        /* Luciérnagas y Mensajes */
+        .firefly {
+            position: absolute; 
+            width: 8px; 
+            height: 8px;
+            background-color: #ccff00; 
+            border-radius: 50%;
+            box-shadow: 0 0 15px 3px #ccff00, 0 0 25px 5px rgba(204, 255, 0, 0.4);
+            z-index: 5;
+            pointer-events: auto;
+            cursor: pointer;
+            animation: fireflyGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes fireflyGlow {
+            0%, 100% { 
+                opacity: 0.6;
+                box-shadow: 0 0 10px 2px #ccff00, 0 0 20px 3px rgba(204, 255, 0, 0.3);
+                transform: scale(1);
+            }
+            50% { 
+                opacity: 1;
+                box-shadow: 0 0 20px 5px #ccff00, 0 0 35px 8px rgba(204, 255, 0, 0.6);
+                transform: scale(1.2);
+            }
+        }
+
+        .firefly-text {
+            position: absolute; 
+            bottom: 18px; 
+            left: 50%;
+            transform: translateX(-50%); 
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff; 
+            padding: 6px 12px; 
+            border-radius: 8px;
+            font-size: 13px; 
+            white-space: nowrap; 
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s; 
+            pointer-events: none;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .firefly:hover .firefly-text { 
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(-5px);
+        }
+
+        /* Animaciones SVG */
+        .stem {
+            stroke-dasharray: 1000; 
+            stroke-dashoffset: 1000;
+            animation: growStem 2.5s ease-out forwards;
+        }
+
+        .flower-head {
+            transform-origin: center;
+            animation: bloom 1.5s 0.8s ease-out both;
+        }
+
+        @keyframes growStem { 
+            to { stroke-dashoffset: 0; } 
+        }
+        
+        @keyframes bloom {
+            0% { 
+                opacity: 0; 
+                transform: scale(0) rotate(-10deg); 
+            }
+            100% { 
+                opacity: 1; 
+                transform: scale(1) rotate(0deg); 
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="instructions">Toca el fondo para plantar un lirio • Acércate a las luces</div>
+    <div id="firefly-box"></div>
+    
+    <svg id="garden-container" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <radialGradient id="petalGradient" cx="0.5" cy="1" r="0.8">
+                <stop offset="0%" style="stop-color:#78082e;" />
+                <stop offset="40%" style="stop-color:#d6336c;" />
+                <stop offset="80%" style="stop-color:#ffdeeb;" />
+                <stop offset="100%" style="stop-color:#ffffff;" />
+            </radialGradient>
+            
+            <filter id="glow">
+                <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+            </filter>
+        </defs>
+    </svg>
+
+    <script>
+        const svg = document.getElementById('garden-container');
+        const fireflyBox = document.getElementById('firefly-box');
+        
+        // Frases románticas
+        const phrases = ["Te quiero.", "Eres especial.", "Amor.", "Infinito.", "♥", "Solo Tú", "Siempre.", "Mi luz."];
+        
+        // Control de flores
+        const MAX_FLOWERS = 15;
+        const flowers = [];
+
+        function createLily(x, y) {
+            // Si llegamos al límite, eliminar la flor más antigua
+            if (flowers.length >= MAX_FLOWERS) {
+                const oldestFlower = flowers.shift();
+                svg.removeChild(oldestFlower);
+            }
+            
+            const scale = 0.6 + Math.random() * 0.5;
+            const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            const winH = window.innerHeight;
+            
+            // Anclar el grupo donde se hace clic (aquí estará la flor)
+            group.setAttribute("transform", `translate(${x}, ${y}) scale(${scale})`);
+
+            // Calcular cuánto debe crecer el tallo hacia abajo (desde y hasta el fondo)
+            const stemLength = (winH - y) / scale;
+            const curveX = Math.random() * 80 - 40;
+
+            // Tallo que crece desde 0 (donde está la flor) hacia abajo (positivo)
+            const stem = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            stem.setAttribute("d", `M 0 0 Q ${curveX} ${stemLength/2} 0 ${stemLength}`);
+            stem.setAttribute("class", "stem");
+            stem.setAttribute("fill", "none");
+            stem.setAttribute("stroke", "#4a7c59");
+            stem.setAttribute("stroke-width", "4");
+
+            // Agregar hojas al tallo (en posiciones relativas del tallo hacia abajo)
+            const leafPositions = [0.3, 0.6]; // Posiciones relativas en el tallo
+            leafPositions.forEach(pos => {
+                const leafY = stemLength * pos; // Positivo porque va hacia abajo
+                const leafX = (curveX * pos * 2) * 0.5; // Seguir la curva del tallo
+                
+                // Hoja izquierda
+                const leafLeft = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                leafLeft.setAttribute("d", "M 0 0 Q -20 10 -25 25 Q -20 15 0 0");
+                leafLeft.setAttribute("fill", "#5a9a6a");
+                leafLeft.setAttribute("stroke", "#4a7c59");
+                leafLeft.setAttribute("stroke-width", "1");
+                leafLeft.setAttribute("opacity", "0.9");
+                leafLeft.setAttribute("transform", `translate(${leafX}, ${leafY}) rotate(-20)`);
+                group.appendChild(leafLeft);
+                
+                // Hoja derecha
+                const leafRight = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                leafRight.setAttribute("d", "M 0 0 Q 20 10 25 25 Q 20 15 0 0");
+                leafRight.setAttribute("fill", "#5a9a6a");
+                leafRight.setAttribute("stroke", "#4a7c59");
+                leafRight.setAttribute("stroke-width", "1");
+                leafRight.setAttribute("opacity", "0.9");
+                leafRight.setAttribute("transform", `translate(${leafX}, ${leafY}) rotate(20)`);
+                group.appendChild(leafRight);
+            });
+
+            // Agregar el tallo después de las hojas
+            group.appendChild(stem);
+
+            const head = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            head.setAttribute("class", "flower-head");
+            // La flor está en el origen (0, 0) del grupo, que es donde se hizo clic
+            head.setAttribute("transform", `translate(0, 0)`);
+
+            // Pétalos (6 unidades)
+            for (let i = 0; i < 360; i += 60) {
+                const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                p.setAttribute("d", "M 0 0 C 15 -25 25 -60 0 -90 C -25 -60 -15 -25 0 0");
+                p.setAttribute("fill", "url(#petalGradient)");
+                p.setAttribute("stroke", "#fff");
+                p.setAttribute("stroke-width", "0.3");
+                p.setAttribute("transform", `rotate(${i})`);
+                p.setAttribute("filter", "url(#glow)");
+                head.appendChild(p);
+            }
+
+            // Centro amarillo
+            const center = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            center.setAttribute("cx", "0");
+            center.setAttribute("cy", "0");
+            center.setAttribute("r", "8");
+            center.setAttribute("fill", "#ffd700");
+            center.setAttribute("filter", "url(#glow)");
+            head.appendChild(center);
+
+            // Pistilos y Elipses
+            for (let j = 30; j < 360; j += 60) {
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                line.setAttribute("d", "M 0 0 L 0 -50");
+                line.setAttribute("stroke", "#e8f5e9");
+                line.setAttribute("stroke-width", "1.5");
+                line.setAttribute("transform", `rotate(${j})`);
+                head.appendChild(line);
+                
+                const tip = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                tip.setAttribute("cx", "0"); 
+                tip.setAttribute("cy", "-50");
+                tip.setAttribute("rx", "2.5"); 
+                tip.setAttribute("ry", "5");
+                tip.setAttribute("fill", "#d35400");
+                tip.setAttribute("transform", `rotate(${j})`);
+                head.appendChild(tip);
+            }
+
+            group.appendChild(head);
+            svg.appendChild(group);
+            
+            // Agregar al array de flores
+            flowers.push(group);
+        }
+
+        // Sistema de movimiento suave para luciérnagas
+        class Firefly {
+            constructor(element) {
+                this.element = element;
+                this.x = Math.random() * window.innerWidth;
+                this.y = Math.random() * (window.innerHeight * 0.85);
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.targetX = this.x;
+                this.targetY = this.y;
+                this.speed = 0.3 + Math.random() * 0.3;
+                
+                this.element.style.left = this.x + 'px';
+                this.element.style.top = this.y + 'px';
+                
+                this.setNewTarget();
+            }
+
+            setNewTarget() {
+                this.targetX = Math.random() * window.innerWidth;
+                this.targetY = Math.random() * (window.innerHeight * 0.85);
+            }
+
+            update() {
+                // Movimiento suave hacia el objetivo
+                const dx = this.targetX - this.x;
+                const dy = this.targetY - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < 50) {
+                    this.setNewTarget();
+                }
+
+                this.vx += (dx / dist) * 0.01;
+                this.vy += (dy / dist) * 0.01;
+
+                // Añadir movimiento aleatorio (flotación)
+                this.vx += (Math.random() - 0.5) * 0.1;
+                this.vy += (Math.random() - 0.5) * 0.1;
+
+                // Limitar velocidad
+                const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (speed > this.speed) {
+                    this.vx = (this.vx / speed) * this.speed;
+                    this.vy = (this.vy / speed) * this.speed;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Mantener dentro de límites
+                if (this.x < 0 || this.x > window.innerWidth) {
+                    this.vx *= -1;
+                    this.x = Math.max(0, Math.min(window.innerWidth, this.x));
+                }
+                if (this.y < 0 || this.y > window.innerHeight * 0.85) {
+                    this.vy *= -1;
+                    this.y = Math.max(0, Math.min(window.innerHeight * 0.85, this.y));
+                }
+
+                this.element.style.left = this.x + 'px';
+                this.element.style.top = this.y + 'px';
+            }
+        }
+
+        const fireflies = [];
+
+        function initFireflies() {
+            for(let i = 0; i < 20; i++) {
+                const f = document.createElement('div');
+                f.className = 'firefly';
+                
+                // Variación en el delay de la animación de brillo
+                f.style.animationDelay = `${Math.random() * 2}s`;
+                
+                const text = document.createElement('span');
+                text.className = 'firefly-text';
+                text.innerText = phrases[Math.floor(Math.random() * phrases.length)];
+                
+                f.appendChild(text);
+                fireflyBox.appendChild(f);
+                
+                const fireflyObj = new Firefly(f);
+                fireflies.push(fireflyObj);
+            }
+        }
+
+        // Loop de animación
+        function animate() {
+            fireflies.forEach(f => f.update());
+            requestAnimationFrame(animate);
+        }
+
+        // Event listeners
+        svg.addEventListener('mousedown', (e) => {
+            createLily(e.clientX, e.clientY);
+        });
+
+        svg.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            createLily(touch.clientX, touch.clientY);
+        });
+
+        // Iniciar
+        initFireflies();
+        animate();
+    </script>
+</body>
+</html>
